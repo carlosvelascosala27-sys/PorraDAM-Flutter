@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "local": "Atlético Madrid",
+    "escudoLocal": "escudo_atletico_madrid.png",
+    "visitante": "Real Madrid",
+    "escudoVisitante": "escudo_real_madrid.png",
+    "golesLocal": 2,
+    "golesVisitante": 1
+  },
+  {
+    "id": 2,
+    "local": "FC Barcelona",
+    "escudoLocal": "escudo_barcelona.png",
+    "visitante": "Villarreal CF",
+    "escudoVisitante": "escudo_villarreal.png",
+    "golesLocal": 3,
+    "golesVisitante": 0
+  },
+  {
+    "id": 3,
+    "local": "Sevilla FC",
+    "escudoLocal": "escudo_sevilla.png",
+    "visitante": "Real Sociedad",
+    "escudoVisitante": "escudo_real_sociedad.png",
+    "golesLocal": 1,
+    "golesVisitante": 1
+  },
+  {
+    "id": 4,
+    "local": "Real Betis",
+    "escudoLocal": "escudo_betis.png",
+    "visitante": "Valencia CF",
+    "escudoVisitante": "escudo_valencia.png",
+    "golesLocal": 2,
+    "golesVisitante": 1
+  },
+  {
+    "id": 5,
+    "local": "Athletic Club",
+    "escudoLocal": "escudo_athletic.png",
+    "visitante": "Celta de Vigo",
+    "escudoVisitante": "escudo_celta.png",
+    "golesLocal": null,
+    "golesVisitante": null
+  }
+]
