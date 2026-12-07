@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:porra_dam/features/bienvenida/alias_provider.dart';
 import 'package:porra_dam/features/bienvenida/pantalla_bienvenida.dart';
 import 'package:porra_dam/features/clasificacion/clasificacion_screen.dart';
 import 'package:porra_dam/features/jornada/jornada_screen.dart';
@@ -8,11 +9,28 @@ import 'package:porra_dam/features/principal/pantalla_principal.dart';
 import 'package:porra_dam/features/resultados/resultados_screen.dart';
 
 // Todas las rutas (pantallas) de la app.
-// Lo metemos en un Provider para que, más adelante, el redirect
-// pueda leer el alias desde aliasProvider (issue 3).
+// Está en un Provider para que el redirect pueda leer el alias con "ref".
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/bienvenida', // la app empieza en la Bienvenida
+
+    // redirect: go_router lo ejecuta ANTES de cada cambio de pantalla.
+    // Si devuelve una ruta, te manda allí. Si devuelve null, te deja pasar.
+    redirect: (context, state) {
+      String alias = ref.read(aliasProvider);
+      bool enBienvenida = state.matchedLocation == '/bienvenida';
+
+      // Sin alias no puedes entrar en la app: a la Bienvenida
+      if (alias.isEmpty && !enBienvenida) {
+        return '/bienvenida';
+      }
+      // Con alias ya no tiene sentido volver a la Bienvenida: a la Jornada
+      if (alias.isNotEmpty && enBienvenida) {
+        return '/jornada';
+      }
+      return null; // todo bien, sigue a donde ibas
+    },
+
     routes: [
       // Bienvenida va FUERA del ShellRoute: no lleva la barra de abajo
       GoRoute(
