@@ -1,10 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:porra_dam/features/jornada/cargar_partidos.dart';
+import 'package:porra_dam/features/jornada/partido.dart';
+import 'package:porra_dam/features/jornada/pronostico.dart';
+import 'package:porra_dam/features/jornada/pronosticos_provider.dart';
 
-class JornadaScreen extends StatelessWidget {
+// ConsumerStatefulWidget: necesitamos State para guardar el Future
+// (si no, se volvería a leer el JSON cada vez que se repinta la pantalla)
+class JornadaScreen extends ConsumerStatefulWidget {
   const JornadaScreen({super.key});
 
   @override
+  ConsumerState<JornadaScreen> createState() => _JornadaScreenState();
+}
+
+class _JornadaScreenState extends ConsumerState<JornadaScreen> {
+  // El "futuro" con la lista de partidos. Se pide UNA vez, en initState
+  late Future<List<Partido>> _partidos;
+
+  @override
+  void initState() {
+    super.initState();
+    _partidos = cargarPartidos();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Escuchamos los pronósticos: si cambian, la pantalla se repinta
+    Map<int, Pronostico> pronosticos = ref.watch(pronosticosProvider);
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -51,60 +76,60 @@ class JornadaScreen extends StatelessWidget {
               ),
             ),
 
-            // Los 5 partidos (la lista ocupa el hueco que sobra)
+            // La lista de partidos (ocupa el hueco que sobra)
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  _tarjetaPartido(
-                    'Atlético Madrid',
-                    'escudo_atletico_madrid.png',
-                    '2',
-                    'Real Madrid',
-                    'escudo_real_madrid.png',
-                    '1',
-                  ),
-                  _tarjetaPartido(
-                    'FC Barcelona',
-                    'escudo_barcelona.png',
-                    '3',
-                    'Villarreal CF',
-                    'escudo_villarreal.png',
-                    '0',
-                  ),
-                  _tarjetaPartido(
-                    'Sevilla FC',
-                    'escudo_sevilla.png',
-                    '1',
-                    'Real Sociedad',
-                    'escudo_real_sociedad.png',
-                    '1',
-                  ),
-                  _tarjetaPartido(
-                    'Real Betis',
-                    'escudo_betis.png',
-                    '2',
-                    'Valencia CF',
-                    'escudo_valencia.png',
-                    '1',
-                  ),
-                  _tarjetaPartido(
-                    'Athletic Club',
-                    'escudo_athletic.png',
-                    '1',
-                    'Celta de Vigo',
-                    'escudo_celta.png',
-                    '0',
-                  ),
-                ],
+              // FutureBuilder: espera a que termine el Future y pinta según cómo vaya
+              child: FutureBuilder<List<Partido>>(
+                future: _partidos,
+                builder: (context, snapshot) {
+                  // 1. Todavía cargando: ruedecita
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    );
+                  }
+                  // 2. Ha fallado al leer el JSON
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Text(
+                        'No se han podido cargar los partidos',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    );
+                  }
+                  // 3. Ya tenemos los partidos
+                  List<Partido> partidos = snapshot.data!;
+
+                  // ListView.builder: crea las tarjetas una a una, según hacen falta
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: partidos.length,
+                    itemBuilder: (context, index) {
+                      Partido partido = partidos[index];
+                      Pronostico pronostico =
+                          pronosticos[partido.id] ?? Pronostico();
+                      return _tarjetaPartido(partido, pronostico);
+                    },
+                  );
+                },
               ),
             ),
 
-            // Botón blanco con letras negras (no hace nada)
+            // Botón blanco con letras negras
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: () {
+                  // Los pronósticos ya se guardan al escribir; aquí solo avisamos
+                  int completos = pronosticos.values
+                      .where((p) => p.completo)
+                      .length;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Has rellenado $completos pronósticos'),
+                    ),
+                  );
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: Colors.black,
@@ -124,15 +149,8 @@ class JornadaScreen extends StatelessWidget {
     );
   }
 
-  // Dibujo de una tarjeta blanca de partido. Se usa 5 veces cambiando los textos
-  Widget _tarjetaPartido(
-    String local,
-    String escudoLocal,
-    String golesLocal,
-    String visitante,
-    String escudoVisitante,
-    String golesVisitante,
-  ) {
+  // Tarjeta blanca de un partido, con un campo para escribir los goles de cada equipo
+  Widget _tarjetaPartido(Partido partido, Pronostico pronostico) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -142,25 +160,35 @@ class JornadaScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _filaEquipo(local, escudoLocal, golesLocal, Icons.keyboard_arrow_up),
+          _filaEquipo(
+            partido.local,
+            partido.escudoLocal,
+            pronostico.golesLocal,
+            // Cuando escribes, se guarda en el provider
+            (goles) => ref
+                .read(pronosticosProvider.notifier)
+                .cambiarGolesLocal(partido.id, goles),
+          ),
           const SizedBox(height: 10),
           _filaEquipo(
-            visitante,
-            escudoVisitante,
-            golesVisitante,
-            Icons.keyboard_arrow_down,
+            partido.visitante,
+            partido.escudoVisitante,
+            pronostico.golesVisitante,
+            (goles) => ref
+                .read(pronosticosProvider.notifier)
+                .cambiarGolesVisitante(partido.id, goles),
           ),
         ],
       ),
     );
   }
 
-  // Dibujo de una fila: escudo, nombre, recuadro "2 ▾" y flechita
+  // Una fila: escudo, nombre y la cajita para escribir los goles
   Widget _filaEquipo(
     String nombre,
     String escudo,
-    String goles,
-    IconData flecha,
+    int? goles,
+    void Function(int?) alCambiar,
   ) {
     return Row(
       children: [
@@ -172,28 +200,29 @@ class JornadaScreen extends StatelessWidget {
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
           ),
         ),
-        // Recuadro "2 ▾" (solo dibujo)
-        Container(
-          padding: const EdgeInsets.only(left: 12, right: 4, top: 4, bottom: 4),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFDDDDDD)),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              Text(
-                goles,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Icon(Icons.arrow_drop_down, color: Colors.grey),
+        // Cajita donde el jugador escribe los goles
+        SizedBox(
+          width: 56,
+          child: TextFormField(
+            // Si ya había escrito algo, lo enseñamos al volver a la pestaña
+            initialValue: goles == null ? '' : goles.toString(),
+            keyboardType: TextInputType.number, // teclado de números
+            inputFormatters: [
+              FilteringTextInputFormatter
+                  .digitsOnly, // solo deja escribir números
+              LengthLimitingTextInputFormatter(2), // como mucho 2 cifras
             ],
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            decoration: const InputDecoration(
+              hintText: '-',
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            // int.tryParse: convierte el texto en número (o null si está vacío)
+            onChanged: (texto) => alCambiar(int.tryParse(texto)),
           ),
         ),
-        const SizedBox(width: 8),
-        Icon(flecha, color: Colors.grey),
       ],
     );
   }
