@@ -1,10 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:porra_dam/features/jornada/cargar_partidos.dart';
+import 'package:porra_dam/features/jornada/partido.dart';
+import 'package:porra_dam/features/jornada/pronostico.dart';
+import 'package:porra_dam/features/jornada/pronosticos_provider.dart';
+import 'package:porra_dam/features/resultados/puntos.dart';
 
-class ResultadosScreen extends StatelessWidget {
+class ResultadosScreen extends ConsumerStatefulWidget {
   const ResultadosScreen({super.key});
 
   @override
+  ConsumerState<ResultadosScreen> createState() => _ResultadosScreenState();
+}
+
+class _ResultadosScreenState extends ConsumerState<ResultadosScreen> {
+  // Igual que en Jornada: el JSON se lee UNA vez
+  late Future<List<Partido>> _partidos;
+
+  @override
+  void initState() {
+    super.initState();
+    _partidos = cargarPartidos();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    Map<int, Pronostico> pronosticos = ref.watch(pronosticosProvider);
+    // .value es el número cuando ya está calculado; mientras tanto es null (ponemos 0)
+    int total = ref.watch(puntosTotalesProvider).value ?? 0;
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -14,66 +38,49 @@ class ResultadosScreen extends StatelessWidget {
         // Capa 2: velo negro semitransparente
         Container(color: const Color(0x99000000)),
 
-        // Capa 3: el contenido (todo se puede desplazar)
-        ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            _cabecera(),
-            const SizedBox(height: 40),
-            _totalJornada(),
-            // Hueco para que la barra de abajo no tape el total
-            const SizedBox(height: 12),
-            _tarjetaResultado(
-              'Atlético Madrid',
-              'escudo_atletico_madrid.png',
-              '2',
-              'Real Madrid',
-              'escudo_real_madrid.png',
-              '1',
-              'Tu porra: 2 - 1',
-              '+8',
-            ),
-            _tarjetaResultado(
-              'FC Barcelona',
-              'escudo_barcelona.png',
-              '3',
-              'Villarreal CF',
-              'escudo_villarreal.png',
-              '0',
-              'Tu porra: 2 - 0',
-              '+4',
-            ),
-            _tarjetaResultado(
-              'Sevilla FC',
-              'escudo_sevilla.png',
-              '1',
-              'Real Sociedad',
-              'escudo_real_sociedad.png',
-              '1',
-              'Tu porra: 1 - 0',
-              '+2',
-            ),
-            _tarjetaResultado(
-              'Real Betis',
-              'escudo_betis.png',
-              '2',
-              'Valencia CF',
-              'escudo_valencia.png',
-              '1',
-              'Tu porra: 1 - 1',
-              '+2',
-            ),
-            _tarjetaResultado(
-              'Athletic Club',
-              'escudo_athletic.png',
-              '1',
-              'Celta de Vigo',
-              'escudo_celta.png',
-              '0',
-              'Tu porra: 1 - 0',
-              '+8',
-            ),
-          ],
+        // Capa 3: el contenido
+        FutureBuilder<List<Partido>>(
+          future: _partidos,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              );
+            }
+            if (snapshot.hasError) {
+              return const Center(
+                child: Text(
+                  'No se han podido cargar los resultados',
+                  style: TextStyle(color: Colors.white),
+                ),
+              );
+            }
+            // Solo los partidos que ya se han jugado
+            List<Partido> jugados = snapshot.data!
+                .where((p) => p.jugado)
+                .toList();
+
+            // La cabecera y el total van antes que los partidos,
+            // por eso el itemCount es "partidos + 1"
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 82),
+              itemCount: jugados.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Column(
+                    children: [
+                      _cabecera(),
+                      const SizedBox(height: 40),
+                      _totalJornada(total),
+                      const SizedBox(height: 12),
+                    ],
+                  );
+                }
+                Partido partido = jugados[index - 1];
+                return _tarjetaResultado(partido, pronosticos[partido.id]);
+              },
+            );
+          },
         ),
       ],
     );
@@ -123,16 +130,19 @@ class ResultadosScreen extends StatelessWidget {
   }
 
   // Tarjeta blanca de un partido ya jugado
-  Widget _tarjetaResultado(
-    String local,
-    String escudoLocal,
-    String golesLocal,
-    String visitante,
-    String escudoVisitante,
-    String golesVisitante,
-    String porra,
-    String puntos,
-  ) {
+  Widget _tarjetaResultado(Partido partido, Pronostico? pronostico) {
+    int puntos = puntosDe(partido, pronostico);
+    // Verde si sacas puntos, rojo si sacas 0
+    Color colorPuntos = puntos > 0
+        ? const Color(0xFF2E7D32)
+        : const Color(0xFFC62828);
+
+    String porra = 'Sin pronóstico';
+    if (pronostico != null && pronostico.completo) {
+      porra =
+          'Tu porra: ${pronostico.golesLocal} - ${pronostico.golesVisitante}';
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(18),
@@ -147,9 +157,17 @@ class ResultadosScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _filaEquipo(local, escudoLocal, golesLocal),
+                _filaEquipo(
+                  partido.local,
+                  partido.escudoLocal,
+                  '${partido.golesLocal}',
+                ),
                 const SizedBox(height: 8),
-                _filaEquipo(visitante, escudoVisitante, golesVisitante),
+                _filaEquipo(
+                  partido.visitante,
+                  partido.escudoVisitante,
+                  '${partido.golesVisitante}',
+                ),
                 const SizedBox(height: 8),
                 // Etiqueta verde "Tu porra: 2 - 1"
                 Container(
@@ -179,13 +197,13 @@ class ResultadosScreen extends StatelessWidget {
             height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0x1F2E7D32),
+              color: colorPuntos.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
-              puntos,
-              style: const TextStyle(
-                color: Color(0xFF2E7D32),
+              '+$puntos',
+              style: TextStyle(
+                color: colorPuntos,
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
               ),
@@ -217,23 +235,23 @@ class ResultadosScreen extends StatelessWidget {
   }
 
   // Tarjeta final con el total de la jornada
-  Widget _totalJornada() {
+  Widget _totalJornada(int total) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.star, color: Color(0xFFF9A825)),
-          SizedBox(width: 8),
-          Expanded(
+          const Icon(Icons.star, color: Color(0xFFF9A825)),
+          const SizedBox(width: 8),
+          const Expanded(
             child: Text('Total jornada', style: TextStyle(fontSize: 15)),
           ),
           Text(
-            '+24 pts',
-            style: TextStyle(
+            '+$total pts',
+            style: const TextStyle(
               color: Color(0xFF2E7D32),
               fontWeight: FontWeight.bold,
               fontSize: 18,

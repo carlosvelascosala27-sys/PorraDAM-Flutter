@@ -1,10 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:porra_dam/features/bienvenida/alias_provider.dart';
+import 'package:porra_dam/features/clasificacion/jugador.dart';
+import 'package:porra_dam/features/resultados/puntos.dart';
 
-class ClasificacionScreen extends StatelessWidget {
+class ClasificacionScreen extends ConsumerWidget {
   const ClasificacionScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    String alias = ref.watch(aliasProvider);
+    int misPuntos = ref.watch(puntosTotalesProvider).value ?? 0;
+
+    // Tu fila: tu alias y los puntos totales de los partidos ya jugados
+    Jugador yo = Jugador(
+      nombre: alias,
+      iniciales: _iniciales(alias),
+      puntos: misPuntos,
+      color: const Color(0xFF2E7D32),
+      esYo: true,
+    );
+
+    // Juntamos compañeros + tú, y ordenamos de más a menos puntos
+    List<Jugador> tabla = [...companeros, yo];
+    tabla.sort((a, b) => b.puntos.compareTo(a.puntos));
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -20,7 +40,7 @@ class ClasificacionScreen extends StatelessWidget {
           children: [
             _cabecera(),
             const SizedBox(height: 28),
-            _tabla(),
+            _tabla(tabla),
             // Hueco para que la barra de abajo no tape la tabla
             const SizedBox(height: 70),
           ],
@@ -73,7 +93,7 @@ class ClasificacionScreen extends StatelessWidget {
   }
 
   // Tarjeta blanca con toda la tabla dentro
-  Widget _tabla() {
+  Widget _tabla(List<Jugador> tabla) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: BoxDecoration(
@@ -109,101 +129,36 @@ class ClasificacionScreen extends StatelessWidget {
           ),
           const Divider(color: Color(0xFFEEEEEE), height: 1),
 
-          // Los 3 primeros con medalla: oro, plata y bronce
-          _fila(
-            '1',
-            'CV',
-            'Carlos.V',
-            '45',
-            const Color(0xFFE57373),
-            const Color(0xFFFFD54F),
-            Colors.transparent,
-          ),
-          _fila(
-            '2',
-            'AB',
-            'Anass.B',
-            '41',
-            const Color(0xFF64B5F6),
-            const Color(0xFFCFD8DC),
-            Colors.transparent,
-          ),
-          _fila(
-            '3',
-            'JT',
-            'Javi_Turras',
-            '40',
-            const Color(0xFFBA68C8),
-            const Color(0xFFFFAB91),
-            Colors.transparent,
-          ),
-          // Tu fila: fondo verde clarito
-          _fila(
-            '4',
-            'CH',
-            'Cristian.H',
-            '38',
-            const Color(0xFF2E7D32),
-            Colors.transparent,
-            const Color(0xFFE8F5E9),
-          ),
-          _fila(
-            '5',
-            'GB',
-            'Gonzalo.B',
-            '35',
-            const Color(0xFFFFB74D),
-            Colors.transparent,
-            Colors.transparent,
-          ),
-          _fila(
-            '6',
-            'HS',
-            'Hila_sanchez',
-            '33',
-            const Color(0xFF9575CD),
-            Colors.transparent,
-            Colors.transparent,
-          ),
-          _fila(
-            '7',
-            'JM',
-            'Javier.M',
-            '30',
-            const Color(0xFF4DD0E1),
-            Colors.transparent,
-            Colors.transparent,
-          ),
-          _fila(
-            '8',
-            'JF',
-            'Javier.F',
-            '27',
-            const Color(0xFF81C784),
-            Colors.transparent,
-            Colors.transparent,
-          ),
-          _fila(
-            '9',
-            'FP',
-            'Fran.P',
-            '26',
-            const Color(0xFFF06292),
-            Colors.transparent,
-            Colors.transparent,
-          ),
-          _fila(
-            '10',
-            'JM',
-            'Josep.M',
-            '19',
-            const Color(0xFFFF8A65),
-            Colors.transparent,
-            Colors.transparent,
-          ),
+          // Una fila por cada jugador, ya ordenados por puntos
+          for (int i = 0; i < tabla.length; i++)
+            _fila(
+              '${i + 1}',
+              tabla[i].iniciales,
+              tabla[i].nombre,
+              '${tabla[i].puntos}',
+              tabla[i].color,
+              _colorMedalla(i),
+              // Tu fila: fondo verde clarito
+              tabla[i].esYo ? const Color(0xFFE8F5E9) : Colors.transparent,
+            ),
         ],
       ),
     );
+  }
+
+  // Oro, plata y bronce para los 3 primeros; el resto sin medalla
+  Color _colorMedalla(int indice) {
+    if (indice == 0) return const Color(0xFFFFD54F);
+    if (indice == 1) return const Color(0xFFCFD8DC);
+    if (indice == 2) return const Color(0xFFFFAB91);
+    return Colors.transparent;
+  }
+
+  // "Cristian" -> "CR". Si el alias está vacío, "?"
+  String _iniciales(String alias) {
+    if (alias.isEmpty) return '?';
+    if (alias.length == 1) return alias.toUpperCase();
+    return alias.substring(0, 2).toUpperCase();
   }
 
   // Una fila de la tabla: posición, avatar, nombre y puntos

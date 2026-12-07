@@ -13,7 +13,6 @@ import 'package:porra_dam/features/resultados/resultados_screen.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/bienvenida', // la app empieza en la Bienvenida
-
     // redirect: go_router lo ejecuta ANTES de cada cambio de pantalla.
     // Si devuelve una ruta, te manda allí. Si devuelve null, te deja pasar.
     redirect: (context, state) {
