@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:porra_dam/features/principal/pantalla_principal.dart';
+import 'package:go_router/go_router.dart';
 
 class PantallaBienvenida extends StatelessWidget {
   const PantallaBienvenida({super.key});
@@ -98,12 +98,9 @@ class PantallaBienvenida extends StatelessWidget {
                           minimumSize: const Size.fromHeight(52),
                         ),
                         onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const PantallaPrincipal(),
-                            ),
-                          );
+                          // go (no push): cambia a la ruta /jornada.
+                          // Así no se puede volver atrás a la Bienvenida
+                          context.go('/jornada');
                         },
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,

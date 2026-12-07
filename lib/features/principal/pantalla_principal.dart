@@ -2,48 +2,44 @@ import 'package:flutter/material.dart';
 
 import 'dart:ui';
 
-import 'package:porra_dam/features/jornada/jornada_screen.dart';
-import 'package:porra_dam/features/resultados/resultados_screen.dart';
-import 'package:porra_dam/features/clasificacion/clasificacion_screen.dart';
-import 'package:porra_dam/features/perfil/perfil_screen.dart';
+import 'package:go_router/go_router.dart';
 
-class PantallaPrincipal extends StatefulWidget {
-  const PantallaPrincipal({super.key});
+// El "marco" de la app: el ÚNICO Scaffold, con la barra de abajo.
+// go_router le pasa en "child" la pantalla que toca (Jornada, Resultados...)
+class PantallaPrincipal extends StatelessWidget {
+  const PantallaPrincipal({super.key, required this.child});
 
-  @override
-  State<PantallaPrincipal> createState() => _PantallaPrincipalState();
-}
+  final Widget child;
 
-class _PantallaPrincipalState extends State<PantallaPrincipal> {
-  int _indiceSeleccionado = 0; // Empieza en la primera pestaña
-
-  // Una pantalla por pestaña. Las tres últimas son provisionales.
-  final List<Widget> _pantallas = [
-    const JornadaScreen(),
-    const ResultadosScreen(),
-    const ClasificacionScreen(),
-    const PerfilScreen(),
+  // Las rutas de las pestañas, en el mismo orden que los botones de la barra
+  static const List<String> _rutas = [
+    '/jornada',
+    '/resultados',
+    '/clasificacion',
+    '/perfil',
   ];
-
-  void _cambiar(int index) {
-    setState(() {
-      _indiceSeleccionado = index;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
+    // Miramos en qué ruta estamos para marcar su pestaña en naranja
+    String rutaActual = GoRouterState.of(context).uri.path;
+    int indiceSeleccionado = _rutas.indexOf(rutaActual);
+    if (indiceSeleccionado == -1) {
+      indiceSeleccionado = 0;
+    }
+
     return Scaffold(
       // El contenido pasa por detrás de la barra de abajo, para que se vea el blur
       extendBody: true,
-      body: _pantallas[_indiceSeleccionado],
+      body: child,
       bottomNavigationBar: ClipRect(
         child: BackdropFilter(
           // Desenfoque de lo que hay detrás de la barra
           filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
           child: BottomNavigationBar(
-            currentIndex: _indiceSeleccionado,
-            onTap: _cambiar,
+            currentIndex: indiceSeleccionado,
+            // Al pulsar una pestaña, go_router cambia a su ruta
+            onTap: (index) => context.go(_rutas[index]),
             type: BottomNavigationBarType.fixed,
             backgroundColor: const Color(
               0x26FFFFFF,
