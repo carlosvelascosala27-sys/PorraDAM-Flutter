@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:porra_dam/features/jornada/cargar_partidos.dart';
-import 'package:porra_dam/features/jornada/partido.dart';
-import 'package:porra_dam/features/jornada/pronostico.dart';
-import 'package:porra_dam/features/jornada/pronosticos_provider.dart';
+import 'package:porra_dam/features/jornada/data/cargar_partidos.dart';
+import 'package:porra_dam/features/jornada/data/partido.dart';
+import 'package:porra_dam/features/jornada/data/pronostico.dart';
+import 'package:porra_dam/features/jornada/providers/pronosticos_provider.dart';
 
 // ConsumerStatefulWidget: necesitamos State para guardar el Future
 // (si no, se volvería a leer el JSON cada vez que se repinta la pantalla)

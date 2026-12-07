@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:porra_dam/features/jornada/pronostico.dart';
+import 'package:porra_dam/features/jornada/data/pronostico.dart';
 
 // Guarda los pronósticos del jugador.
 // Es un Map: la clave es el id del partido y el valor, su Pronostico.

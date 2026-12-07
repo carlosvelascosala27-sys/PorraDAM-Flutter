@@ -12,7 +12,7 @@ Microproyecto transversal del módulo **Sistemas de Gestión Empresarial** · 2�
 | Pantalla | Qué muestra |
 |---|---|
 | Bienvenida | Alias del jugador y código del grupo para entrar en la porra |
-| Jornada | Los partidos de la jornada con un selector de marcador para cada equipo |
+| Jornada | Los partidos de la jornada (leídos de un JSON) y un campo para escribir tu pronóstico de cada equipo |
 | Resultados | Resultados oficiales frente a tu pronóstico, con los puntos de cada partido |
 | Clasificación | Ranking de toda la clase, con tu posición resaltada |
 | Perfil | Tus datos en la porra |
@@ -24,21 +24,49 @@ Microproyecto transversal del módulo **Sistemas de Gestión Empresarial** · 2�
 
 ## Estructura del proyecto
 
-Organizado por funcionalidades (*feature-first*):
+Organizado por funcionalidades (*feature-first*): cada pantalla tiene su carpeta,
+y dentro se separa en `data` (modelos y lectura de datos), `providers` (estado con Riverpod)
+y `presentation` (lo que se ve).
+
+```
 lib/
-├── main.dart
+├── main.dart                 # ProviderScope + MaterialApp.router
+├── app/
+│   └── router.dart           # go_router: rutas, ShellRoute y redirect
 └── features/
-├── bienvenida/
-├── principal/ # Scaffold con la barra de navegación inferior
-├── jornada/
-├── resultados/
-├── clasificacion/
-└── perfil/
+    ├── bienvenida/
+    │   ├── providers/        # aliasProvider
+    │   └── presentation/     # Form con validación del alias
+    ├── principal/
+    │   └── presentation/     # Único Scaffold con la barra inferior (ShellRoute)
+    ├── jornada/
+    │   ├── data/             # Partido (fromJson), Pronostico, cargarPartidos()
+    │   ├── providers/        # pronosticosProvider
+    │   └── presentation/     # FutureBuilder + ListView.builder
+    ├── resultados/
+    │   ├── data/             # función puntosDe()
+    │   ├── providers/        # puntosTotalesProvider
+    │   └── presentation/
+    ├── clasificacion/
+    │   ├── data/             # Jugador y lista de compañeros
+    │   └── presentation/
+    └── perfil/
+        └── presentation/
 assets/
+├── data/                     # partidos.json
 ├── fonts/
-└── images/ # fondo y escudos de los equipos
+└── images/                   # fondo y escudos de los equipos
+```
+
+## Navegación
+
+- **go_router** con un `ShellRoute`: las 4 pestañas comparten un único `Scaffold` con la barra de abajo.
+- La **Bienvenida** queda fuera del Shell.
+- **redirect**: sin alias no se puede entrar en la app; con alias, la Bienvenida te manda a la Jornada.
 
 ## Tecnologías
-Flutter
-Dart
-Material Design
+
+- Flutter y Dart
+- Material Design
+- flutter_riverpod (`NotifierProvider`, `FutureProvider`)
+- go_router

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:porra_dam/features/jornada/cargar_partidos.dart';
-import 'package:porra_dam/features/jornada/partido.dart';
-import 'package:porra_dam/features/jornada/pronostico.dart';
-import 'package:porra_dam/features/jornada/pronosticos_provider.dart';
-import 'package:porra_dam/features/resultados/puntos.dart';
+import 'package:porra_dam/features/jornada/data/cargar_partidos.dart';
+import 'package:porra_dam/features/jornada/data/partido.dart';
+import 'package:porra_dam/features/jornada/data/pronostico.dart';
+import 'package:porra_dam/features/jornada/providers/pronosticos_provider.dart';
+import 'package:porra_dam/features/resultados/data/puntos.dart';
+import 'package:porra_dam/features/resultados/providers/puntos_totales_provider.dart';
 
 class ResultadosScreen extends ConsumerStatefulWidget {
   const ResultadosScreen({super.key});

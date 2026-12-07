@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:porra_dam/features/jornada/partido.dart';
+import 'package:porra_dam/features/jornada/data/partido.dart';
 
 // Lee assets/data/partidos.json y devuelve la lista de partidos.
 // Es "async" y devuelve un Future porque leer un archivo tarda un poquito:

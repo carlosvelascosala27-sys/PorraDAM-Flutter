@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:porra_dam/features/bienvenida/alias_provider.dart';
-import 'package:porra_dam/features/clasificacion/jugador.dart';
-import 'package:porra_dam/features/resultados/puntos.dart';
+import 'package:porra_dam/features/bienvenida/providers/alias_provider.dart';
+import 'package:porra_dam/features/clasificacion/data/jugador.dart';
+import 'package:porra_dam/features/resultados/providers/puntos_totales_provider.dart';
 
 class ClasificacionScreen extends ConsumerWidget {
   const ClasificacionScreen({super.key});

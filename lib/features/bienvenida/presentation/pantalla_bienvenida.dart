@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:porra_dam/features/bienvenida/alias_provider.dart';
+import 'package:porra_dam/features/bienvenida/providers/alias_provider.dart';
 
 // ConsumerStatefulWidget: es un StatefulWidget que además puede usar "ref"
 // (hace falta State para guardar la "llave" del formulario)
